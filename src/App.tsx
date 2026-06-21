@@ -5,6 +5,7 @@ import Configs from '@/pages/Configs';
 import Encryption from '@/pages/Encryption';
 import Logs from '@/pages/Logs';
 import Clients from '@/pages/Clients';
+import Templates from '@/pages/Templates';
 
 export default function App() {
   return (
@@ -13,6 +14,7 @@ export default function App() {
         <Route element={<Layout />}>
           <Route path="/" element={<Dashboard />} />
           <Route path="/configs" element={<Configs />} />
+          <Route path="/templates" element={<Templates />} />
           <Route path="/encryption" element={<Encryption />} />
           <Route path="/logs" element={<Logs />} />
           <Route path="/clients" element={<Clients />} />

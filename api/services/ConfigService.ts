@@ -2,6 +2,7 @@ import { configRepository } from '../repositories/ConfigRepository.js';
 import { encryptionService } from './EncryptionService.js';
 import { notifyService } from './NotifyService.js';
 import { logService } from './LogService.js';
+import { templateService } from './TemplateService.js';
 import crypto from 'crypto';
 import type { Project, ConfigItem, PullResponse } from '../../shared/types.js';
 
@@ -14,7 +15,7 @@ export class ConfigService {
     return configRepository.getProjectById(id);
   }
 
-  async createProject(name: string, description: string): Promise<Project> {
+  async createProject(name: string, description: string, templateId?: string, templateVersion?: string): Promise<Project> {
     const project: Project = {
       id: `proj_${crypto.randomUUID().slice(0, 8)}`,
       name,
@@ -23,7 +24,13 @@ export class ConfigService {
       updatedAt: new Date().toISOString(),
       environments: [],
     };
-    return configRepository.createProject(project);
+    const createdProject = await configRepository.createProject(project);
+    
+    if (templateId) {
+      await templateService.applyTemplateToEnvironment(createdProject.id, 'development', templateId, templateVersion);
+    }
+    
+    return createdProject;
   }
 
   async updateProject(id: string, updates: Partial<Project>): Promise<Project | null> {

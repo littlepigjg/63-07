@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
-import { Plus, Pencil, Trash2, Lock, Download, Upload, FolderPlus, ChevronDown } from 'lucide-react';
+import { Plus, Pencil, Trash2, Lock, Download, Upload, FolderPlus, ChevronDown, Layers } from 'lucide-react';
 import { useAppStore } from '@/stores/appStore';
-import { useProjects, useConfigs } from '@/hooks';
+import { useProjects, useConfigs, useTemplates } from '@/hooks';
 import PageHeader from '@/components/PageHeader';
 import Badge from '@/components/Badge';
 import Modal from '@/components/Modal';
@@ -17,6 +17,7 @@ export default function Configs() {
     projectId: selectedProjectId,
     envName: selectedEnv,
   });
+  const { templates, applyTemplate } = useTemplates();
 
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -29,8 +30,12 @@ export default function Configs() {
   const [formEncrypted, setFormEncrypted] = useState(false);
   const [projectName, setProjectName] = useState('');
   const [projectDesc, setProjectDesc] = useState('');
+  const [projectTemplateId, setProjectTemplateId] = useState('');
   const [envName, setEnvName] = useState('');
+  const [envTemplateId, setEnvTemplateId] = useState('');
   const [showProjectDropdown, setShowProjectDropdown] = useState(false);
+  const [showProjectTemplateDropdown, setShowProjectTemplateDropdown] = useState(false);
+  const [showEnvTemplateDropdown, setShowEnvTemplateDropdown] = useState(false);
 
   const currentProject = projects.find((p) => p.id === selectedProjectId);
 
@@ -45,6 +50,8 @@ export default function Configs() {
     setFormValue('');
     setFormDesc('');
     setFormEncrypted(false);
+    setProjectTemplateId('');
+    setEnvTemplateId('');
   };
 
   const handleAddConfig = async () => {
@@ -77,12 +84,13 @@ export default function Configs() {
 
   const handleCreateProject = async () => {
     if (!projectName) return;
-    const project = await createProject(projectName, projectDesc);
+    const project = await createProject(projectName, projectDesc, projectTemplateId || undefined);
     if (project) {
       setShowProjectModal(false);
       setProjectName('');
       setProjectDesc('');
       setSelectedProjectId(project.id);
+      resetForm();
     }
   };
 
@@ -90,9 +98,13 @@ export default function Configs() {
     if (!selectedProjectId || !envName) return;
     const result = await addConfig('_init', '', 'Environment initializer', false);
     if (result) {
+      if (envTemplateId) {
+        await applyTemplate(envTemplateId, selectedProjectId, envName);
+      }
       setShowEnvModal(false);
       setEnvName('');
       setSelectedEnv(envName);
+      resetForm();
     }
   };
 
@@ -306,7 +318,7 @@ export default function Configs() {
         </div>
       </Modal>
 
-      <Modal open={showProjectModal} onClose={() => setShowProjectModal(false)} title="新建项目">
+      <Modal open={showProjectModal} onClose={() => { setShowProjectModal(false); resetForm(); }} title="新建项目">
         <div className="space-y-4">
           <div>
             <label className="block text-xs text-[#64748B] mb-1">项目名称</label>
@@ -316,21 +328,69 @@ export default function Configs() {
             <label className="block text-xs text-[#64748B] mb-1">描述</label>
             <input value={projectDesc} onChange={(e) => setProjectDesc(e.target.value)} className="w-full px-3 py-2 bg-[#0F172A] border border-[#334155] rounded-lg text-sm text-[#F1F5F9] focus:outline-none focus:border-emerald-500/50" placeholder="项目描述" />
           </div>
+          <div>
+            <label className="block text-xs text-[#64748B] mb-1">应用模板 (可选)</label>
+            <div className="relative">
+              <button onClick={() => setShowProjectTemplateDropdown(!showProjectTemplateDropdown)} className="w-full flex items-center justify-between px-3 py-2 bg-[#0F172A] border border-[#334155] rounded-lg text-sm text-[#F1F5F9] focus:outline-none focus:border-emerald-500/50">
+                <span className="flex items-center gap-2">
+                  <Layers className="w-4 h-4 text-[#64748B]" />
+                  {projectTemplateId ? templates.find((t) => t.id === projectTemplateId)?.name : '不使用模板'}
+                </span>
+                <ChevronDown className="w-4 h-4 text-[#64748B]" />
+              </button>
+              {showProjectTemplateDropdown && (
+                <div className="absolute top-full left-0 mt-1 w-full bg-[#1E293B] border border-[#334155] rounded-lg shadow-xl z-20 overflow-hidden">
+                  <button onClick={() => { setProjectTemplateId(''); setShowProjectTemplateDropdown(false); }} className={`w-full text-left px-3 py-2 text-sm hover:bg-[#334155] transition-colors ${!projectTemplateId ? 'text-emerald-400' : 'text-[#94A3B8]'}`}>
+                    不使用模板
+                  </button>
+                  {templates.map((t) => (
+                    <button key={t.id} onClick={() => { setProjectTemplateId(t.id); setShowProjectTemplateDropdown(false); }} className={`w-full text-left px-3 py-2 text-sm hover:bg-[#334155] transition-colors ${t.id === projectTemplateId ? 'text-emerald-400' : 'text-[#94A3B8]'}`}>
+                      {t.name} <span className="text-[#64748B] text-xs">({t.category})</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
           <div className="flex justify-end gap-2 pt-2">
-            <button onClick={() => setShowProjectModal(false)} className="px-4 py-2 text-sm text-[#64748B] hover:text-[#F1F5F9] transition-colors">取消</button>
+            <button onClick={() => { setShowProjectModal(false); resetForm(); }} className="px-4 py-2 text-sm text-[#64748B] hover:text-[#F1F5F9] transition-colors">取消</button>
             <button onClick={handleCreateProject} className="px-4 py-2 text-sm bg-emerald-500/15 text-emerald-400 rounded-lg hover:bg-emerald-500/25 transition-colors">创建</button>
           </div>
         </div>
       </Modal>
 
-      <Modal open={showEnvModal} onClose={() => setShowEnvModal(false)} title="添加环境">
+      <Modal open={showEnvModal} onClose={() => { setShowEnvModal(false); resetForm(); }} title="添加环境">
         <div className="space-y-4">
           <div>
             <label className="block text-xs text-[#64748B] mb-1">环境名称</label>
             <input value={envName} onChange={(e) => setEnvName(e.target.value)} className="w-full px-3 py-2 bg-[#0F172A] border border-[#334155] rounded-lg text-sm text-[#F1F5F9] focus:outline-none focus:border-emerald-500/50" placeholder="例如: staging" />
           </div>
+          <div>
+            <label className="block text-xs text-[#64748B] mb-1">应用模板 (可选)</label>
+            <div className="relative">
+              <button onClick={() => setShowEnvTemplateDropdown(!showEnvTemplateDropdown)} className="w-full flex items-center justify-between px-3 py-2 bg-[#0F172A] border border-[#334155] rounded-lg text-sm text-[#F1F5F9] focus:outline-none focus:border-emerald-500/50">
+                <span className="flex items-center gap-2">
+                  <Layers className="w-4 h-4 text-[#64748B]" />
+                  {envTemplateId ? templates.find((t) => t.id === envTemplateId)?.name : '不使用模板'}
+                </span>
+                <ChevronDown className="w-4 h-4 text-[#64748B]" />
+              </button>
+              {showEnvTemplateDropdown && (
+                <div className="absolute top-full left-0 mt-1 w-full bg-[#1E293B] border border-[#334155] rounded-lg shadow-xl z-20 overflow-hidden">
+                  <button onClick={() => { setEnvTemplateId(''); setShowEnvTemplateDropdown(false); }} className={`w-full text-left px-3 py-2 text-sm hover:bg-[#334155] transition-colors ${!envTemplateId ? 'text-emerald-400' : 'text-[#94A3B8]'}`}>
+                    不使用模板
+                  </button>
+                  {templates.map((t) => (
+                    <button key={t.id} onClick={() => { setEnvTemplateId(t.id); setShowEnvTemplateDropdown(false); }} className={`w-full text-left px-3 py-2 text-sm hover:bg-[#334155] transition-colors ${t.id === envTemplateId ? 'text-emerald-400' : 'text-[#94A3B8]'}`}>
+                      {t.name} <span className="text-[#64748B] text-xs">({t.category})</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
           <div className="flex justify-end gap-2 pt-2">
-            <button onClick={() => setShowEnvModal(false)} className="px-4 py-2 text-sm text-[#64748B] hover:text-[#F1F5F9] transition-colors">取消</button>
+            <button onClick={() => { setShowEnvModal(false); resetForm(); }} className="px-4 py-2 text-sm text-[#64748B] hover:text-[#F1F5F9] transition-colors">取消</button>
             <button onClick={handleAddEnv} className="px-4 py-2 text-sm bg-emerald-500/15 text-emerald-400 rounded-lg hover:bg-emerald-500/25 transition-colors">添加</button>
           </div>
         </div>

@@ -7,4 +7,5 @@ export { useLogs } from './useLogs';
 export { useClients } from './useClients';
 export { useEncryption } from './useEncryption';
 export { useDocumentVisibility } from './useDocumentVisibility';
+export { useTemplates } from './useTemplates';
 export { sseManager } from './sseManager';

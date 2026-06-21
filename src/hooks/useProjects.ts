@@ -39,8 +39,8 @@ export function useProjects(options: UseProjectsOptions = {}) {
     }
   }, []);
 
-  const createProject = useCallback(async (name: string, description?: string) => {
-    const res = await api.post<Project>('/projects', { name, description });
+  const createProject = useCallback(async (name: string, description?: string, templateId?: string, templateVersion?: string) => {
+    const res = await api.post<Project>('/projects', { name, description, templateId, templateVersion });
     if (res.success && res.data) {
       lastFetchRef.current = 0;
       await fetchProjects();

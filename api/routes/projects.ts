@@ -27,12 +27,12 @@ router.get('/:projectId', async (req, res) => {
 
 router.post('/', async (req, res) => {
   try {
-    const { name, description } = req.body;
+    const { name, description, templateId, templateVersion } = req.body;
     if (!name) {
       res.status(400).json({ success: false, error: 'Project name is required' });
       return;
     }
-    const project = await configService.createProject(name, description || '');
+    const project = await configService.createProject(name, description || '', templateId, templateVersion);
     res.status(201).json({ success: true, data: project });
   } catch {
     res.status(500).json({ success: false, error: 'Failed to create project' });

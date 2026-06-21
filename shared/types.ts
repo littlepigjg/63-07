@@ -63,3 +63,48 @@ export interface PullResponse {
 }
 
 export type LogType = LogEntry['type'];
+
+export interface TemplateItem {
+  key: string;
+  defaultValue: string;
+  description: string;
+  encrypted: boolean;
+}
+
+export interface TemplateVersion {
+  version: string;
+  items: TemplateItem[];
+  description: string;
+  createdAt: string;
+  createdBy: string;
+}
+
+export interface Template {
+  id: string;
+  name: string;
+  description: string;
+  category: string;
+  currentVersion: string;
+  versions: TemplateVersion[];
+  createdAt: string;
+  updatedAt: string;
+  createdBy: string;
+}
+
+export interface TemplatesData {
+  templates: Template[];
+}
+
+export interface ApplyTemplateRequest {
+  templateId: string;
+  version?: string;
+}
+
+export interface CreateTemplateFromConfigRequest {
+  name: string;
+  description: string;
+  category: string;
+  projectId: string;
+  envName: string;
+  versionDescription?: string;
+}
